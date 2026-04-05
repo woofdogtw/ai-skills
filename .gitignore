@@ -1,0 +1,6 @@
+# Eval workspaces (test runs, benchmarks)
+*-workspace/
+
+# OS
+.DS_Store
+Thumbs.db
