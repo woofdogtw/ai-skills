@@ -46,6 +46,7 @@ Ask what's needed. Use context clues to skip obvious questions. When in doubt, a
 Before running scripts, verify:
 - **Docker**: `docker info` (all methods except systemd for infra)
 - **sqlite3**: `command -v sqlite3` (scripts method with sqlite)
+- **openssl**: `command -v openssl` (scripts and systemd methods, for the PKCE login of platform initialization)
 - **kubectl + kustomize**: `kubectl version` (kustomize method)
 - **sudo access**: systemd method requires `sudo`
 
@@ -128,8 +129,9 @@ Both `sylvia-iot-core` and `sylvia-router` listen on port 1080. To switch:
 1. Stop the currently running service
 2. Start the new one
 
-For scripts method:
+For scripts method, `start.sh` stops the other binary before starting, so one command is enough:
 ```bash
-./stop.sh
 ./start.sh --bin router   # or --bin core
 ```
+
+`start.sh` stops with an error when port 1080 or a container port is used by another program. Tell the user which port is busy instead of retrying.
