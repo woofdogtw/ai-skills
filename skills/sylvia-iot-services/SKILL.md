@@ -119,13 +119,17 @@ sudo ./install.sh --uninstall
 
 | Service | URL | Credentials |
 |---------|-----|-------------|
-| Sylvia-IoT + GUI | http://localhost:1080 | admin / admin |
+| Sylvia-IoT + GUI | http://localhost:1080, https://localhost:1443 | admin / admin |
 | RabbitMQ | http://localhost:15672 | guest / guest |
 | EMQX Dashboard | http://localhost:18083 | admin / public |
 
+HTTPS uses a demo CA: `certificates/sylvia-iot-ca.crt` in `scripts/`, `systemd/` and `kustomize/overlays/sylvia-iot-core/`; compose generates its own CA in the certificate volume. Trust it or use `curl --cacert`.
+
+The seeded OAuth2 clients `public` and `sylvia-iot-gui` have no secret. Since Sylvia-IoT 0.6 there is no seeded private client: for client_credentials (SDKs, MCP server), create a private client with a user that has the needed roles. Its secret is shown only once, when it is created or regenerated.
+
 ## Switching Between core and router
 
-Both `sylvia-iot-core` and `sylvia-router` listen on port 1080. To switch:
+Both `sylvia-iot-core` and `sylvia-router` listen on ports 1080 (HTTP) and 1443 (HTTPS). To switch:
 1. Stop the currently running service
 2. Start the new one
 
