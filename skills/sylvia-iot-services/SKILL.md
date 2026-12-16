@@ -33,18 +33,29 @@ Ask what's needed. Use context clues to skip obvious questions. When in doubt, a
 | Optional services | lora-ifroglab, app-demo | both (demo), none (E2E test) |
 | GUI | yes / no | yes (demo), no (E2E test) |
 | Database (scripts only) | sqlite / mongodb | sqlite |
+| Message queues (scripts only) | amqp / mqtt / rumqttd | amqp; rumqttd without Docker |
 
 **Tip:** If the user mentions "testing" or "E2E", lean toward `--bin core` or `--bin router` without GUI. If they mention "demo" or "show", use router + lora-ifroglab + app-demo + GUI.
+
+`--mq` selects the message queues:
+- `amqp`: RabbitMQ + EMQX in Docker; everything uses AMQP.
+- `mqtt`: EMQX only in Docker; everything uses MQTT.
+- `rumqttd`: the rumqttd built in sylvia-iot-core/router, no Docker with sqlite (for example on a Raspberry Pi). Demo and test only: no MQ accounts or ACLs, MQTT 5 on port 1883 only, no MQTTS.
+
+The demo network and application keep the MQ of the first start, so run `./reset-db.sh` after changing `--mq`.
 
 **Common combo for demos:**
 ```bash
 ./start.sh --bin router --with lora-ifroglab,app-demo --gui
+./start.sh --mq rumqttd --bin router --with lora-ifroglab,app-demo --gui   # without Docker
 ```
+
+For `--bin router` on a real device, set the `ifname` of `router.wan` and `router.lan` in `config.json5` to its interfaces, and leave out `wlan`/`wwan` unless asked. Never point them at the interface of the current SSH connection: router APIs that change network settings act on these interfaces.
 
 ## Step 3: Check Prerequisites
 
 Before running scripts, verify:
-- **Docker**: `docker info` (all methods except systemd for infra)
+- **Docker**: `docker info` (all methods except systemd for infra, and scripts with `--mq rumqttd` and sqlite)
 - **sqlite3**: `command -v sqlite3` (scripts method with sqlite)
 - **openssl**: `command -v openssl` (scripts and systemd methods, for the PKCE login of platform initialization)
 - **kubectl + kustomize**: `kubectl version` (kustomize method)
@@ -60,7 +71,7 @@ If something is missing, tell the user what to install and stop.
 cd /tmp/sylvia-iot-deployment/scripts
 
 # Start
-./start.sh [--db sqlite|mongodb] [--bin core|router] [--with lora-ifroglab,app-demo] [--gui] [--host HOSTNAME]
+./start.sh [--db sqlite|mongodb] [--bin core|router] [--mq amqp|mqtt|rumqttd] [--with lora-ifroglab,app-demo] [--gui] [--host HOSTNAME]
 
 # Stop (containers stopped but not removed)
 ./stop.sh
@@ -120,8 +131,8 @@ sudo ./install.sh --uninstall
 | Service | URL | Credentials |
 |---------|-----|-------------|
 | Sylvia-IoT + GUI | http://localhost:1080, https://localhost:1443 | admin / admin |
-| RabbitMQ | http://localhost:15672 | guest / guest |
-| EMQX Dashboard | http://localhost:18083 | admin / public |
+| RabbitMQ | http://localhost:15672 (only with `--mq amqp`) | guest / guest |
+| EMQX Dashboard | http://localhost:18083 (not with `--mq rumqttd`) | admin / public |
 
 HTTPS uses a demo CA: `certificates/sylvia-iot-ca.crt` in `scripts/`, `systemd/` and `kustomize/overlays/sylvia-iot-core/`; compose generates its own CA in the certificate volume. Trust it or use `curl --cacert`.
 
